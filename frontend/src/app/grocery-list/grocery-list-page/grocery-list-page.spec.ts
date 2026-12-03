@@ -1,12 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { groceryItem, groceryList } from '../grocery-list.fixtures';
-import { DEFAULT_LIST_NAME, GroceryListPage } from './grocery-list-page';
+import { DEFAULT_LIST_NAME, GroceryListPage, LIVE_POLL_MS } from './grocery-list-page';
 import { GroceryListsService } from '../grocery-lists.service';
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
+import { Provider, signal } from '@angular/core';
 import { SessionService } from '../../core/session.service';
+import { PageVisibilityService } from '../../core/page-visibility.service';
 
 describe('GroceryListPage', () => {
   const service = {
@@ -22,7 +23,10 @@ describe('GroceryListPage', () => {
     getList: vi.fn(),
   };
 
-  async function render(url = '/grocery'): Promise<{
+  async function render(
+    url = '/grocery',
+    extraProviders: Provider[] = [],
+  ): Promise<{
     fixture: ComponentFixture<GroceryListPage>;
     page: HTMLElement;
   }> {
@@ -33,6 +37,7 @@ describe('GroceryListPage', () => {
         { provide: GroceryListsService, useValue: service },
         // Signed in as the fixtures' list owner.
         { provide: SessionService, useValue: { userId: signal('demo-user') } },
+        ...extraProviders,
       ],
     }).compileComponents();
     await TestBed.inject(Router).navigateByUrl(url);
@@ -344,6 +349,54 @@ describe('GroceryListPage', () => {
     expect(service.getList).toHaveBeenCalledWith('list-1');
     expect(text(page, '.name')).toEqual(['Milk']);
     expect(text(page, '.live-update')[0]).toContain('Bob added Milk');
+  });
+
+  describe('polling a shared list', () => {
+    const shared = groceryList([], { members: [{ id: 'bob-id', name: 'Bob' }] });
+    let visible: boolean;
+    let becameVisible: Subject<Event>;
+    const renderShared = () =>
+      render('/grocery', [
+        {
+          provide: PageVisibilityService,
+          useValue: { isVisible: () => visible, becameVisible$: becameVisible },
+        },
+      ]);
+
+    beforeEach(() => {
+      visible = true;
+      becameVisible = new Subject<Event>();
+      service.getLists.mockReturnValue(of([shared]));
+      service.getList.mockReturnValue(of(shared));
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('checks the list every LIVE_POLL_MS while the tab is in front', async () => {
+      await renderShared();
+
+      vi.advanceTimersByTime(LIVE_POLL_MS * 2);
+
+      expect(service.getList).toHaveBeenCalledTimes(2);
+    });
+
+    it('makes no requests while the tab is hidden', async () => {
+      await renderShared();
+      visible = false;
+
+      vi.advanceTimersByTime(LIVE_POLL_MS * 3);
+
+      expect(service.getList).not.toHaveBeenCalled();
+    });
+
+    it('checks right away when the tab is shown again', async () => {
+      await renderShared();
+
+      becameVisible.next(new Event('visibilitychange'));
+
+      expect(service.getList).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('does not poll a list that is not shared', async () => {
