@@ -1,5 +1,7 @@
 ## PlateUp
 
+**Live app:** <https://plateup-xpsh.onrender.com> (free hosting: the first visit may take up to a minute to load)
+
 Npm workspaces monorepo.
 
 - clone: `git clone <url>`
@@ -111,4 +113,4 @@ New encapsulated components for UI pieces can be made inside a feature folder wi
 
 ---
 
-**Hosting:** the public app runs on a free Render web service with a free Supabase PostgreSQL database, and redeploys automatically when CI passes on `main`. Setup, costs, and troubleshooting: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md); service settings: [`render.yaml`](render.yaml).
+**Hosting:** the public app (<https://plateup-xpsh.onrender.com>) runs on a free Render web service with a free Supabase PostgreSQL database. Auto-deploy is off, so new changes go live only when someone deploys manually from the Render dashboard. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for more information.
