@@ -4,6 +4,8 @@ import { CreateRecipeDto } from '../recipes/dto/create-recipe.dto';
 import { RecipeVisibility } from '../recipes/entities/recipe.entity';
 import { RecipesService } from '../recipes/recipes.service';
 import { UsersService } from '../users/users.service';
+import { DEMO_AUTHOR_USERNAME, DEMO_REVIEWER_USERNAME } from './demo-accounts';
+import { TestChefSeeder } from './test-chef.seeder';
 
 /** Sample recipes, all by the demo chef. The first one also gets a review. */
 const DEMO_RECIPES: readonly CreateRecipeDto[] = [
@@ -74,14 +76,11 @@ const DEMO_RECIPES: readonly CreateRecipeDto[] = [
   },
 ];
 
-/** Username of the demo author; if it already exists, the demo data is already stored. */
-export const DEMO_AUTHOR_USERNAME = 'demo-chef';
-
 /**
  * Adds a sample author, reviewer, and recipes on startup so a new visitor has something to browse
  * (and can log in as `demo-chef`). With a database the data survives restarts, so it only seeds
  * when the demo author does not exist yet; in-memory storage is empty on every start, so it seeds
- * every time.
+ * every time. Afterwards it adds the fuller `test-chef` account (see `TestChefSeeder`) the same way.
  */
 @Injectable()
 export class DemoDataSeeder implements OnApplicationBootstrap {
@@ -90,13 +89,20 @@ export class DemoDataSeeder implements OnApplicationBootstrap {
   constructor(
     private readonly usersService: UsersService,
     private readonly recipesService: RecipesService,
+    private readonly testChefSeeder: TestChefSeeder,
   ) {}
 
   /**
    * Nest lifecycle hook, run once after every module has started: creates the demo users, their
-   * recipes, and one review, unless they were stored by an earlier start.
+   * recipes, and one review, unless they were stored by an earlier start, then the test chef.
    */
   public async onApplicationBootstrap(): Promise<void> {
+    await this.seedDemoAccounts();
+    await this.testChefSeeder.seed();
+  }
+
+  /** The demo author, reviewer, and their recipes, unless an earlier start stored them. */
+  private async seedDemoAccounts(): Promise<void> {
     if (await this.alreadySeeded()) {
       this.logger.log('Demo data already present');
       return;
@@ -107,7 +113,7 @@ export class DemoDataSeeder implements OnApplicationBootstrap {
       bio: 'Cooks simple, filling meals on a student budget.',
     });
     const reviewer = await this.usersService.register({
-      username: 'demo-reviewer',
+      username: DEMO_REVIEWER_USERNAME,
       displayName: 'Demo Reviewer',
     });
 

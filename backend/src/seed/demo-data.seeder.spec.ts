@@ -9,6 +9,7 @@ import { InMemoryUserRepository } from '../users/repositories/in-memory-user.rep
 import { UserRepository } from '../users/repositories/user.repository';
 import { UsersService } from '../users/users.service';
 import { DemoDataSeeder } from './demo-data.seeder';
+import { TestChefSeeder } from './test-chef.seeder';
 
 describe('DemoDataSeeder', () => {
   it('creates a public recipe with a review that any user can see', async () => {
@@ -21,6 +22,7 @@ describe('DemoDataSeeder', () => {
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
         PhotosService,
         { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
+        { provide: TestChefSeeder, useValue: { seed: jest.fn() } },
       ],
     }).compile();
 
@@ -43,6 +45,7 @@ describe('DemoDataSeeder', () => {
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
         PhotosService,
         { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
+        { provide: TestChefSeeder, useValue: { seed: jest.fn() } },
       ],
     }).compile();
     const seeder = moduleRef.get(DemoDataSeeder);

@@ -10,7 +10,7 @@ Npm workspaces monorepo.
   1. [frontend](http://localhost:4200): `npm run start --workspace=frontend`
   2. [backend](http://localhost:3000): `npm run dev --workspace=backend`
   - The frontend calls the backend through `/api/...`, which the Angular dev server forwards to port 3000 (`frontend/proxy.conf.json`), so run both. Every backend route starts with `/api` (e.g. `http://localhost:3000/api/health`).
-  - Without a database, data is in memory and resets on restart. On first startup the backend adds three demo recipes by `demo-chef`.
+  - Without a database, data is in memory and resets on restart. On first startup the backend adds three demo recipes by `demo-chef`, plus a fuller `test-chef` account (meal-prep recipes, macro goals, a planner through Dec 13, a pantry, and a grocery list shared with `demo-chef`).
   - Open <http://localhost:4200>, then **Create account** with any username, or **Log in** as `demo-chef`. Login takes only a username until Supabase authentication is added.
 - use a PostgreSQL database (optional; the deployed app uses a free Supabase project):
   1. In Supabase, open **Connect** and copy the **Session pooler** connection string (it works on networks without IPv6). Replace `[YOUR-PASSWORD]` with the database password and leave off any `?sslmode=` parameter.

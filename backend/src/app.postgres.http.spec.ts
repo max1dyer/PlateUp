@@ -4,7 +4,9 @@ import { AppModule } from './app.module';
 import { USER_ID_HEADER } from './common/decorators/current-user-id.decorator';
 import { Database } from './common/persistence/database';
 import { createTestPostgres } from './common/testing/test-database';
+import { RecipeVisibility } from './recipes/entities/recipe.entity';
 import { buildCreateRecipeDto } from './recipes/testing/recipe.fixtures';
+import { TEST_CHEF_RECIPES } from './seed/test-chef.data';
 
 type Json = Record<string, unknown> & Record<string, unknown>[];
 
@@ -89,6 +91,9 @@ describe('PlateUp HTTP API with PostgreSQL storage', () => {
     const feed = await call('GET', '/recipes', 'visitor');
     const demoRecipes = feed.body.filter((r) => r.title !== 'Chicken and Rice');
 
-    expect(demoRecipes).toHaveLength(3);
+    const testChefPublic = Object.values(TEST_CHEF_RECIPES).filter(
+      (recipe) => recipe.visibility === RecipeVisibility.Public,
+    );
+    expect(demoRecipes).toHaveLength(3 + testChefPublic.length);
   });
 });
