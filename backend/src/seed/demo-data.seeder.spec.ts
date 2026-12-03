@@ -1,3 +1,6 @@
+import { PhotosService } from '../photos/photos.service';
+import { PhotoRepository } from '../photos/repositories/photo.repository';
+import { InMemoryPhotoRepository } from '../photos/repositories/in-memory-photo.repository';
 import { Test } from '@nestjs/testing';
 import { RecipesService } from '../recipes/recipes.service';
 import { InMemoryRecipeRepository } from '../recipes/repositories/in-memory-recipe.repository';
@@ -16,6 +19,8 @@ describe('DemoDataSeeder', () => {
         RecipesService,
         { provide: UserRepository, useClass: InMemoryUserRepository },
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
       ],
     }).compile();
 
@@ -36,6 +41,8 @@ describe('DemoDataSeeder', () => {
         RecipesService,
         { provide: UserRepository, useClass: InMemoryUserRepository },
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
       ],
     }).compile();
     const seeder = moduleRef.get(DemoDataSeeder);

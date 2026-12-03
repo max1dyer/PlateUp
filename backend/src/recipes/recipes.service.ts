@@ -5,6 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { Quantity } from '../common/domain/quantity';
+import { PhotosService } from '../photos/photos.service';
 import { CreateRecipeDto, RecipeIngredientDto } from './dto/create-recipe.dto';
 import { ReviewRecipeDto } from './dto/review-recipe.dto';
 import { UpdateRecipeDto } from './dto/update-recipe.dto';
@@ -18,7 +19,10 @@ import { RecipeRepository } from './repositories/recipe.repository';
  */
 @Injectable()
 export class RecipesService {
-  constructor(private readonly recipes: RecipeRepository) {}
+  constructor(
+    private readonly recipes: RecipeRepository,
+    private readonly photos: PhotosService,
+  ) {}
 
   /** Every public recipe plus `userId`'s own private ones. */
   public findAllVisibleTo(userId: string): Promise<Recipe[]> {
@@ -42,13 +46,21 @@ export class RecipesService {
 
   /**
    * Creates and stores a recipe by `authorId`. Missing optional fields default to an empty
-   * description, no photo, no tags, public visibility, and an estimated cost.
+   * description, no photo, no tags, public visibility, and an estimated cost. An uploaded photo is
+   * stored separately (see `PhotosService.replace`).
    */
   public async create(authorId: string, dto: CreateRecipeDto): Promise<Recipe> {
-    const recipe = new Recipe(authorId, {
+    return this.photos.replace(authorId, dto.thumbnailUrl, null, (thumbnailUrl) =>
+      this.recipes.save(this.buildRecipe(authorId, dto, thumbnailUrl ?? null)),
+    );
+  }
+
+  /** Builds a new recipe from the request, with its photo already stored. */
+  private buildRecipe(authorId: string, dto: CreateRecipeDto, thumbnailUrl: string | null): Recipe {
+    return new Recipe(authorId, {
       title: dto.title,
       description: dto.description ?? '',
-      thumbnailUrl: dto.thumbnailUrl ?? null,
+      thumbnailUrl,
       servings: dto.servings,
       prepTimeMinutes: dto.prepTimeMinutes,
       ingredients: this.toIngredients(dto.ingredients),
@@ -58,7 +70,6 @@ export class RecipesService {
       tags: dto.tags ?? [],
       costPerServing: dto.costPerServing ?? null,
     });
-    return this.recipes.save(recipe);
   }
 
   /**
@@ -68,13 +79,16 @@ export class RecipesService {
     const recipe = await this.findOwned(recipeId, userId);
     // Ingredients arrive as DTOs and must become `RecipeIngredient`s; every other field passes
     // through.
-    const { ingredients, ...rest } = dto;
+    const { ingredients, thumbnailUrl: upload, ...rest } = dto;
     const changes: Partial<RecipeDetails> = { ...rest };
     if (ingredients) {
       changes.ingredients = this.toIngredients(ingredients);
     }
-    recipe.update(changes);
-    return this.recipes.save(recipe);
+    const previous = recipe.toJSON().thumbnailUrl;
+    return this.photos.replace(userId, upload, previous, (thumbnailUrl) => {
+      recipe.update(thumbnailUrl === undefined ? changes : { ...changes, thumbnailUrl });
+      return this.recipes.save(recipe);
+    });
   }
 
   /** Adds or replaces the user's review of a recipe they can see. */
@@ -84,10 +98,11 @@ export class RecipesService {
     return this.recipes.save(recipe);
   }
 
-  /** Deletes a recipe. Only the author may delete it. */
+  /** Deletes a recipe and its stored photo. Only the author may delete it. */
   public async remove(recipeId: string, userId: string): Promise<void> {
-    await this.findOwned(recipeId, userId);
+    const recipe = await this.findOwned(recipeId, userId);
     await this.recipes.delete(recipeId);
+    await this.photos.removeOwned(userId, recipe.toJSON().thumbnailUrl);
   }
 
   /** Recipes other users shared with `userId`. */

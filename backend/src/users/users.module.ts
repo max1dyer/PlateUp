@@ -1,5 +1,6 @@
 import { repositoryProvider, StorageModule } from '../common/persistence/storage.module';
 import { Module } from '@nestjs/common';
+import { PhotosModule } from '../photos/photos.module';
 import { RecipesModule } from '../recipes/recipes.module';
 import { PostgresUserRepository } from './repositories/postgres-user.repository';
 import { InMemoryUserRepository } from './repositories/in-memory-user.repository';
@@ -12,7 +13,7 @@ import { UsersService } from './users.service';
  * recipes through `RecipesService`, and exports `UsersService` for the seeder.
  */
 @Module({
-  imports: [StorageModule, RecipesModule],
+  imports: [StorageModule, RecipesModule, PhotosModule],
   controllers: [UsersController],
   providers: [
     UsersService,

@@ -1,3 +1,6 @@
+import { PhotosService } from '../photos/photos.service';
+import { PhotoRepository } from '../photos/repositories/photo.repository';
+import { InMemoryPhotoRepository } from '../photos/repositories/in-memory-photo.repository';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DomainValidationError } from '../common/errors/domain-validation.error';
@@ -29,6 +32,8 @@ describe('RecipeSharesService', () => {
         UsersService,
         NotificationsService,
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
         { provide: UserRepository, useClass: InMemoryUserRepository },
         { provide: NotificationRepository, useClass: InMemoryNotificationRepository },
       ],

@@ -1,3 +1,6 @@
+import { PhotosService } from '../photos/photos.service';
+import { PhotoRepository } from '../photos/repositories/photo.repository';
+import { InMemoryPhotoRepository } from '../photos/repositories/in-memory-photo.repository';
 import { NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { IngredientCategory, guessCategory } from '../common/domain/ingredient-category';
@@ -52,6 +55,8 @@ describe('GroceryListsService', () => {
         { provide: UserRepository, useClass: InMemoryUserRepository },
         { provide: GroceryListRepository, useClass: InMemoryGroceryListRepository },
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
         { provide: NotificationRepository, useClass: InMemoryNotificationRepository },
       ],
     }).compile();

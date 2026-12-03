@@ -6,8 +6,11 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 /** Every API route starts with `/api` (e.g. `/api/recipes`), leaving all other paths to the frontend. */
 export const API_PREFIX = 'api';
 
-/** Room for a profile picture or recipe photo sent as a data URL (the client caps them at 1 MB). */
-const JSON_BODY_LIMIT = '3mb';
+/**
+ * Room for one profile picture or recipe photo sent as a data URL (photos are at most 512 KB, about
+ * 700 KB as base64), plus the rest of the request.
+ */
+const JSON_BODY_LIMIT = '1mb';
 
 /**
  * Where the production Angular build lives by default: `frontend/dist/frontend/browser`, found from

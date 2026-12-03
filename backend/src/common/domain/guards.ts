@@ -18,8 +18,15 @@ export function requireMaxLength(value: string | undefined, max: number, field: 
   return trimmed;
 }
 
-/** Image sources accepted for pictures: web addresses or uploaded images as data URLs. */
-const IMAGE_SOURCE = /^(https?:\/\/\S+|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
+/** Path of a photo stored by the app (`/api/photos/<id>`); the id follows this prefix. */
+export const STORED_PHOTO_PREFIX = '/api/photos/';
+
+/**
+ * Image sources accepted for pictures: web addresses, photos stored by the app, or uploaded images
+ * as data URLs (services store those as photos before saving; older records may still hold one).
+ */
+const IMAGE_SOURCE =
+  /^(https?:\/\/\S+|\/api\/photos\/[A-Za-z0-9-]+|data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+)$/;
 
 /** Returns `value` (null or blank means "no image"), or throws if it is not an image source. */
 export function requireImageSourceOrNull(

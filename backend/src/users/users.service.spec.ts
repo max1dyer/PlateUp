@@ -1,3 +1,8 @@
+import { STORED_PHOTO_PREFIX } from '../common/domain/guards';
+import { TINY_PNG_DATA_URL } from '../photos/testing/photo.fixtures';
+import { PhotosService } from '../photos/photos.service';
+import { PhotoRepository } from '../photos/repositories/photo.repository';
+import { InMemoryPhotoRepository } from '../photos/repositories/in-memory-photo.repository';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DietaryRestriction } from '../common/domain/dietary-restriction';
@@ -14,6 +19,7 @@ import { UsersService } from './users.service';
 describe('UsersService', () => {
   let service: UsersService;
   let recipes: RecipesService;
+  let photos: PhotoRepository;
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -22,10 +28,13 @@ describe('UsersService', () => {
         RecipesService,
         { provide: UserRepository, useClass: InMemoryUserRepository },
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
       ],
     }).compile();
     service = moduleRef.get(UsersService);
     recipes = moduleRef.get(RecipesService);
+    photos = moduleRef.get(PhotoRepository);
   });
 
   it('register creates a user with default profile fields', async () => {
@@ -57,6 +66,20 @@ describe('UsersService', () => {
     const updated = await service.updateProfile(user.id, { bio: 'Gym and physics.' });
 
     expect(updated.toJSON().bio).toBe('Gym and physics.');
+  });
+
+  it('stores an uploaded profile picture as a photo owned by the user', async () => {
+    const user = await service.register({
+      username: 'pic',
+      displayName: 'Pic',
+      profilePictureUrl: TINY_PNG_DATA_URL,
+    });
+    const picture = user.toJSON().profilePictureUrl;
+    expect(picture).toMatch(new RegExp(`^${STORED_PHOTO_PREFIX}`));
+
+    await service.updateProfile(user.id, { profilePictureUrl: null });
+
+    expect(await photos.findAll()).toHaveLength(0);
   });
 
   it('new users get default preferences', async () => {
