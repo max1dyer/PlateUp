@@ -44,6 +44,7 @@ The app creates its table (`entity_records`) on first start. No SQL needs to be 
 6. Fill in the 3 environment variables that were found during Supabase creation: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
 
 ### Current Status
+
 - Live at: `https://plateup-xpsh.onrender.com`
   - Checkhealth: `https://plateup-xpsh.onrender.com/api/health`
 - Auto-deploy is turned off to save minutes. Must be manually deployed on the Render website.
