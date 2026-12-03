@@ -98,7 +98,6 @@ We use [TSDoc](https://tsdoc.org/) (`/** ... */`) comments.
 - **State fields** (signals, inputs, outputs, private collections) get a short comment when their meaning is not obvious from the name.
 - **Inline comments** explain _why_, not _what_. Add one above any non-obvious step: a merge rule, a unit conversion, an RxJS chain, or a guard against an edge case.
 - **Templates and stylesheets**: larger `.html` and `.css` files are split into sections with a short `<!-- -->` or `/* */` heading.
-- **Design patterns** are annotated on the participating class with a `@pattern` tag naming the pattern and the class's role. Every pattern in [`DESIGN.md`](DESIGN.md#design-patterns) must have at least one annotation in the source:
 
   ```ts
   /**
