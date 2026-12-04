@@ -1,3 +1,4 @@
+import { TINY_PNG_DATA_URL } from './photos/testing/photo.fixtures';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AppModule } from './app.module';
@@ -127,6 +128,35 @@ describe('PlateUp HTTP API', () => {
       );
 
       expect(response.status).toBe(400);
+    });
+  });
+
+  describe('recipe photos', () => {
+    it('serves an uploaded photo by itself, cacheable, while recipe lists carry only its path', async () => {
+      const created = await call(
+        'POST',
+        '/recipes',
+        'alice',
+        buildCreateRecipeDto({ thumbnailUrl: TINY_PNG_DATA_URL }),
+      );
+      const path = created.body.thumbnailUrl as string;
+      expect(path).toMatch(/^\/api\/photos\/[0-9a-f-]+$/);
+
+      const listed = await call('GET', '/recipes', 'bob');
+      expect(JSON.stringify(listed.body)).not.toContain('data:image');
+
+      // These tests run without the `/api` prefix that `configureApp` adds in the real server.
+      const photo = await fetch(`${baseUrl}${path.replace(/^\/api/, '')}`);
+      expect(photo.status).toBe(200);
+      expect(photo.headers.get('content-type')).toBe('image/png');
+      expect(photo.headers.get('cache-control')).toContain('immutable');
+      expect(
+        Buffer.from(await photo.arrayBuffer())
+          .subarray(1, 4)
+          .toString(),
+      ).toBe('PNG');
+
+      expect((await fetch(`${baseUrl}/photos/missing`)).status).toBe(404);
     });
   });
 

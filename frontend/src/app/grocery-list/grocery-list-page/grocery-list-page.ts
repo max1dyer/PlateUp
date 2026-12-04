@@ -12,8 +12,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, interval } from 'rxjs';
+import { Observable, filter, interval, merge } from 'rxjs';
 import { errorMessage } from '../../core/api';
+import { PageVisibilityService } from '../../core/page-visibility.service';
 import { SessionService } from '../../core/session.service';
 import { ToastService } from '../../core/toast.service';
 import { AddItemsForm } from '../add-items-form/add-items-form';
@@ -128,13 +129,18 @@ export class GroceryListPage implements OnInit {
     private readonly router: Router,
     private readonly destroyRef: DestroyRef,
     private readonly injector: Injector,
+    private readonly pageVisibility: PageVisibilityService,
   ) {}
 
   /** Loads the user's lists when the page opens. */
   public ngOnInit(): void {
     this.load();
     // "Live" shared lists: poll the shown list while it is shared (a simple stand-in for push).
-    interval(LIVE_POLL_MS)
+    // Polling skips hidden tabs and catches up as soon as the tab is shown again.
+    merge(
+      interval(LIVE_POLL_MS).pipe(filter(() => this.pageVisibility.isVisible())),
+      this.pageVisibility.becameVisible$,
+    )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.pollSharedList());
     this.destroyRef.onDestroy(() => clearTimeout(this.liveNoteTimer));

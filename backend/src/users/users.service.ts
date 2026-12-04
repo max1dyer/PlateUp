@@ -1,4 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Photo } from '../photos/entities/photo.entity';
+import { PhotosService } from '../photos/photos.service';
 import { Recipe } from '../recipes/entities/recipe.entity';
 import { RecipesService } from '../recipes/recipes.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -18,6 +20,7 @@ export class UsersService {
   constructor(
     private readonly users: UserRepository,
     private readonly recipesService: RecipesService,
+    private readonly photos: PhotosService,
   ) {}
 
   /**
@@ -32,9 +35,18 @@ export class UsersService {
     const user = new User(dto.username, {
       displayName: dto.displayName,
       bio: dto.bio ?? '',
-      profilePictureUrl: dto.profilePictureUrl ?? null,
+      profilePictureUrl: Photo.isUpload(dto.profilePictureUrl)
+        ? null
+        : (dto.profilePictureUrl ?? null),
     });
-    return this.users.save(user);
+    if (!Photo.isUpload(dto.profilePictureUrl)) {
+      return this.users.save(user);
+    }
+    // An uploaded picture is stored as a photo owned by the new user (see `PhotosService.replace`).
+    return this.photos.replace(user.id, dto.profilePictureUrl, null, (profilePictureUrl) => {
+      user.updateProfile({ profilePictureUrl });
+      return this.users.save(user);
+    });
   }
 
   /**
@@ -62,11 +74,15 @@ export class UsersService {
     return user;
   }
 
-  /** Applies a partial profile edit and saves it. */
+  /** Applies a partial profile edit and saves it, storing an uploaded picture as a photo. */
   public async updateProfile(userId: string, dto: UpdateUserDto): Promise<User> {
     const user = await this.findOne(userId);
-    user.updateProfile(dto);
-    return this.users.save(user);
+    const { profilePictureUrl: upload, ...rest } = dto;
+    const previous = user.toJSON().profilePictureUrl;
+    return this.photos.replace(userId, upload, previous, (profilePictureUrl) => {
+      user.updateProfile(profilePictureUrl === undefined ? rest : { ...rest, profilePictureUrl });
+      return this.users.save(user);
+    });
   }
 
   /** The user's private preferences. */

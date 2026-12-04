@@ -1,5 +1,10 @@
+import { STORED_PHOTO_PREFIX } from '../common/domain/guards';
+import { TINY_PNG_DATA_URL } from '../photos/testing/photo.fixtures';
+import { PhotosService } from '../photos/photos.service';
+import { PhotoRepository } from '../photos/repositories/photo.repository';
+import { InMemoryPhotoRepository } from '../photos/repositories/in-memory-photo.repository';
 import { ForbiddenException, NotFoundException, ConflictException } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, TestingModule } from '@nestjs/testing';
 import { Unit } from '../common/domain/quantity';
 import { RecipeVisibility } from './entities/recipe.entity';
 import { RecipesService } from './recipes.service';
@@ -10,12 +15,15 @@ import { DomainValidationError } from '../common/errors/domain-validation.error'
 
 describe('RecipesService', () => {
   let service: RecipesService;
+  let moduleRef: TestingModule;
 
   beforeEach(async () => {
-    const moduleRef = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
       providers: [
         RecipesService,
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
       ],
     }).compile();
     service = moduleRef.get(RecipesService);
@@ -25,12 +33,67 @@ describe('RecipesService', () => {
     const recipe = await service.create('alice', buildCreateRecipeDto());
 
     expect(recipe.authorId).toBe('alice');
-    await expect(service.findOne(recipe.id, 'alice')).resolves.toBe(recipe);
+    expect((await service.findOne(recipe.id, 'alice')).toJSON()).toEqual(recipe.toJSON());
   });
 
   it('create defaults to public visibility', async () => {
     const recipe = await service.create('alice', buildCreateRecipeDto({ visibility: undefined }));
     expect(recipe.visibility).toBe(RecipeVisibility.Public);
+  });
+
+  describe('photos', () => {
+    const photoCount = async () => (await photoRepository().findAll()).length;
+    const photoRepository = () => moduleRef.get(PhotoRepository);
+
+    it('stores an uploaded photo apart from the recipe, which keeps only its path', async () => {
+      const recipe = await service.create(
+        'alice',
+        buildCreateRecipeDto({ thumbnailUrl: TINY_PNG_DATA_URL }),
+      );
+
+      expect(recipe.toJSON().thumbnailUrl).toMatch(new RegExp(`^${STORED_PHOTO_PREFIX}`));
+      expect(await photoCount()).toBe(1);
+    });
+
+    it('keeps web addresses as they are', async () => {
+      const recipe = await service.create(
+        'alice',
+        buildCreateRecipeDto({ thumbnailUrl: 'https://example.com/taco.png' }),
+      );
+
+      expect(recipe.toJSON().thumbnailUrl).toBe('https://example.com/taco.png');
+      expect(await photoCount()).toBe(0);
+    });
+
+    it('deletes the old photo when it is replaced or removed, and with the recipe', async () => {
+      const recipe = await service.create(
+        'alice',
+        buildCreateRecipeDto({ thumbnailUrl: TINY_PNG_DATA_URL }),
+      );
+      const first = recipe.toJSON().thumbnailUrl;
+
+      const replaced = await service.update(recipe.id, 'alice', {
+        thumbnailUrl: TINY_PNG_DATA_URL,
+      });
+      expect(replaced.toJSON().thumbnailUrl).not.toBe(first);
+      expect(await photoCount()).toBe(1);
+
+      await service.update(recipe.id, 'alice', { title: 'Renamed' });
+      expect(await photoCount()).toBe(1);
+
+      await service.remove(recipe.id, 'alice');
+      expect(await photoCount()).toBe(0);
+    });
+
+    it('does not keep the photo of a recipe that failed validation', async () => {
+      await expect(
+        service.create(
+          'alice',
+          buildCreateRecipeDto({ title: '', thumbnailUrl: TINY_PNG_DATA_URL }),
+        ),
+      ).rejects.toThrow(DomainValidationError);
+      expect(await photoCount()).toBe(0);
+    });
   });
 
   it('findAllVisibleTo hides other users’ private recipes', async () => {
@@ -124,8 +187,8 @@ describe('RecipesService', () => {
       const recipe = await privateRecipe();
 
       await service.shareWith(recipe.id, 'alice', 'bob');
-      await expect(service.findOne(recipe.id, 'bob')).resolves.toBe(recipe);
-      expect(await service.findSharedWith('bob')).toEqual([recipe]);
+      expect((await service.findOne(recipe.id, 'bob')).id).toBe(recipe.id);
+      expect((await service.findSharedWith('bob')).map((shared) => shared.id)).toEqual([recipe.id]);
       expect(await service.findAllVisibleTo('carol')).toHaveLength(0);
 
       await service.revokeShare(recipe.id, 'alice', 'bob');

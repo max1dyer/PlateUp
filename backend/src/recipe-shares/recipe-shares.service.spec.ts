@@ -1,3 +1,6 @@
+import { PhotosService } from '../photos/photos.service';
+import { PhotoRepository } from '../photos/repositories/photo.repository';
+import { InMemoryPhotoRepository } from '../photos/repositories/in-memory-photo.repository';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DomainValidationError } from '../common/errors/domain-validation.error';
@@ -29,6 +32,8 @@ describe('RecipeSharesService', () => {
         UsersService,
         NotificationsService,
         { provide: RecipeRepository, useClass: InMemoryRecipeRepository },
+        PhotosService,
+        { provide: PhotoRepository, useClass: InMemoryPhotoRepository },
         { provide: UserRepository, useClass: InMemoryUserRepository },
         { provide: NotificationRepository, useClass: InMemoryNotificationRepository },
       ],
@@ -57,8 +62,8 @@ describe('RecipeSharesService', () => {
     const shares = await service.share(peter.id, recipe.id, { recipientUsername: 'BOB' });
 
     expect(shares).toEqual([{ id: bob.id, username: 'bob', displayName: 'Bob' }]);
-    await expect(recipes.findOne(recipe.id, bob.id)).resolves.toBe(recipe);
-    expect(await service.findReceived(bob.id)).toEqual([recipe]);
+    expect((await recipes.findOne(recipe.id, bob.id)).id).toBe(recipe.id);
+    expect((await service.findReceived(bob.id)).map((shared) => shared.id)).toEqual([recipe.id]);
     const [notification] = await notifications.findAll(bob.id);
     expect(notification.type).toBe(NotificationType.RecipeShare);
     expect(notification.payload).toEqual({

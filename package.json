@@ -2,6 +2,9 @@
   "name": "plate-up",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
     "backend",
     "frontend"
@@ -11,7 +14,8 @@
     "format:check": "prettier --check \"**/*.{ts,js,json,md}\"",
     "lint": "eslint . --ext .ts",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "start": "node backend/dist/main.js"
   },
   "dependencies": {
     "rxjs": "^7.8.1"
